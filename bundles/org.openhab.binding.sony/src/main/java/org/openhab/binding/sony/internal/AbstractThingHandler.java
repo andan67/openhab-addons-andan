@@ -184,9 +184,7 @@ public abstract class AbstractThingHandler<C extends AbstractConfig> extends Bas
             // state
             if (powerCommand == PowerCommand.NON) {
                 logger.debug("Caching: {} {}", channelUID, command);
-                CachedCommand cmd = new CachedCommand(channelUID, command);
-                //commandQueue.add(new CachedCommand(channelUID, command));
-                //commandQueue.add(cmd);
+                commandQueue.add(new CachedCommand(channelUID, command));
             }
         } else if (status == ThingStatus.ONLINE) {
             logger.debug("doHandleCommand");
@@ -471,7 +469,7 @@ public abstract class AbstractThingHandler<C extends AbstractConfig> extends Bas
      * This is a helper class to track a command that has been cached until the thing goes online. The channelUID,
      * command and a timestamp will be recorded.
      */
-    private class CachedCommand {
+    static private class CachedCommand {
         /** When the cached command was created */
         private final long timestamp = System.currentTimeMillis();
 

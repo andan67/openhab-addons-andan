@@ -73,19 +73,19 @@ public class RESTProtocol {
                 return new SystemInformation();
             }
         } catch (InterruptedException | ExecutionException | TimeoutException e) {
-            // logger.error("{}", e.getMessage(), e);
+            logger.error("{}", e.getMessage(), e);
             return null;
         }
     }
 
-    public List<SkyChannel> getChannels() {
+    public List<@Nullable SkyChannel> getChannels() {
         try {
             ContentResponse res = httpClient.GET(baseUrl + REST_CHANNEL_LIST);
             if (res.getStatus() == HttpStatus.OK_200) {
                 JsonElement jsonElement = JsonParser.parseString(res.getContentAsString());
-                List<SkyChannel> channels = gson.fromJson(
+                List<@Nullable SkyChannel> channels = gson.fromJson(
                         jsonElement.getAsJsonObject().get("services").getAsJsonArray(),
-                        new TypeToken<List<SkyChannel>>() {
+                        new TypeToken<List<@Nullable SkyChannel>>() {
                         }.getType());
                 if (channels != null) {
                     return channels;
@@ -96,17 +96,17 @@ public class RESTProtocol {
             logger.error("{}", e.getMessage(), e);
         }
         // return empty list in case of error
-        return new ArrayList<SkyChannel>();
+        return new ArrayList<@Nullable SkyChannel>();
     }
 
-    public List<Favorite> getFavorites() {
+    public List<@Nullable Favorite> getFavorites() {
         try {
             ContentResponse res = httpClient.GET(baseUrl + REST_FAVORITE_LIST);
             if (res.getStatus() == HttpStatus.OK_200) {
                 JsonElement jsonElement = JsonParser.parseString(res.getContentAsString());
-                List<Favorite> favorites = gson.fromJson(
+                List<@Nullable Favorite> favorites = gson.fromJson(
                         jsonElement.getAsJsonObject().get("favourites").getAsJsonArray(),
-                        new TypeToken<List<Favorite>>() {
+                        new TypeToken<List<@Nullable Favorite>>() {
                         }.getType());
                 if (favorites != null) {
                     return favorites;
@@ -117,6 +117,6 @@ public class RESTProtocol {
             logger.error("{}", e.getMessage(), e);
         }
         // return empty list in case of error
-        return new ArrayList<Favorite>();
+        return new ArrayList<@Nullable Favorite>();
     }
 }

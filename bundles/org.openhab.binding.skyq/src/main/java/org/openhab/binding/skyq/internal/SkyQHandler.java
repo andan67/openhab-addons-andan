@@ -35,7 +35,6 @@ import java.util.stream.Collectors;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.websocket.client.WebSocketClient;
 import org.openhab.binding.skyq.internal.models.Favorite;
 import org.openhab.binding.skyq.internal.models.MediaInfo;
 import org.openhab.binding.skyq.internal.models.SkyChannel;
@@ -72,7 +71,6 @@ public class SkyQHandler extends BaseThingHandler {
 
     private final Logger logger = LoggerFactory.getLogger(SkyQHandler.class);
 
-    private final WebSocketClient webSocketClient;
     private final HttpClient httpClient;
     private final SkyQStateDescriptionOptionProvider stateDescriptionProvider;
 
@@ -87,10 +85,9 @@ public class SkyQHandler extends BaseThingHandler {
     State powerState = UnDefType.UNDEF;
     SystemInformation.PowerStatus powerStatus = SystemInformation.PowerStatus.UNDEF;
 
-    public SkyQHandler(Thing thing, WebSocketClient webSocketClient, HttpClient httpClient,
+    public SkyQHandler(Thing thing, HttpClient httpClient,
             SkyQStateDescriptionOptionProvider stateDescriptionProvider) {
         super(thing);
-        this.webSocketClient = webSocketClient;
         this.httpClient = httpClient;
         this.stateDescriptionProvider = stateDescriptionProvider;
     }
@@ -173,8 +170,8 @@ public class SkyQHandler extends BaseThingHandler {
         logger.debug("{}: Thing initialize()", thing.getLabel());
         config = getConfigAs(SkyQConfiguration.class);
         initChannels();
-        if (config == null || config.hostname == null) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "Configuration error.");
+        if (config == null) {
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "Configuration error.");
         } else {
             restProtocol = new RESTProtocol(config.hostname, httpClient);
             upnpProtocol = new UpnpProtocol(config.hostname, httpClient);
@@ -185,25 +182,31 @@ public class SkyQHandler extends BaseThingHandler {
 
     private void doConnect() {
         if (isOnline() && upnpProtocol != null) {
-            updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.NONE, "Initializing ...");
+            setThingStatus(ThingStatus.UNKNOWN, ThingStatusDetail.NONE, "Initializing ...");
             // The control url for the upnp services may change over time, so get actual values on start-up
             upnpProtocol.findServices();
-            updateStatus(ThingStatus.ONLINE);
+            setThingStatus(ThingStatus.ONLINE, ThingStatusDetail.NONE, null);
         } else {
             logger.debug("Device with ip/host {} - not reachable. Giving-up connection attempt",
                     config != null ? config.hostname : "n/a");
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
                     "Error connecting to device: not reachable");
         }
     }
 
     private void refreshSkyChannels() {
         logger.debug("Refreshing channels/services from SkyQ");
-        if (restProtocol == null) {
+        RESTProtocol protocol = restProtocol;
+        if (protocol == null) {
             return;
         }
 
-        List<SkyChannel> skyChannels = restProtocol.getChannels();
+        List<SkyChannel> skyChannels = new ArrayList<>();
+        for (var channel : protocol.getChannels()) {
+            if (channel != null) {
+                skyChannels.add(channel);
+            }
+        }
         if (skyChannels.isEmpty()) {
             return;
         }
@@ -213,7 +216,8 @@ public class SkyQHandler extends BaseThingHandler {
 
         List<StateOption> stateOptions = new ArrayList<>();
 
-        if (config != null && config.configurablePresets) {
+        SkyQConfiguration currentConfig = config;
+        if (currentConfig != null && currentConfig.configurablePresets) {
             final Path path = Paths.get(OpenHAB.getUserDataFolder(), "config", "skyq", "channel_presets.csv");
             HashMap<String, Integer> rankMap = new HashMap<>();
             if (Files.exists(path)) {
@@ -265,7 +269,7 @@ public class SkyQHandler extends BaseThingHandler {
             for (final SkyChannel channel : skyChannels) {
                 content.append(String.format("\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\"\n", channel.dispNum,
                         channel.title, channel.format, channel.id, channel.servicegroup, channel.servicetype,
-                        rankMap.getOrDefault(channel.dispNum, 0)));
+                        rankMap.getOrDefault(Utils.defaultIfEmpty(channel.dispNum, ""), 0)));
             }
 
             try {
@@ -277,7 +281,8 @@ public class SkyQHandler extends BaseThingHandler {
 
         } else {
             final List<StateOption> stateOptionsToAdd = skyChannels.stream().map(c -> {
-                StateOption si = new StateOption(Utils.defaultIfEmpty(c.dispNum, "000"), c.title);
+                StateOption si = new StateOption(Utils.defaultIfEmpty(c.dispNum, "000"),
+                        Utils.defaultIfEmpty(c.title, ""));
                 return si;
             }).collect(Collectors.toList());
             stateOptions.addAll(stateOptionsToAdd);
@@ -288,37 +293,40 @@ public class SkyQHandler extends BaseThingHandler {
                 new ChannelUID(getThing().getUID(), CHANNEL_GROUP_CONTROL, CHANNEL_PRESET), stateOptions);
 
         // fill favorite channels
-        List<Favorite> favorites = restProtocol.getFavorites();
+        List<@Nullable Favorite> favorites = protocol.getFavorites();
         if (favorites.isEmpty()) {
             return;
         }
 
         stateOptions = new ArrayList<>();
-        final List<StateOption> stateOptionsToAdd = favorites.stream().map(f -> {
-            SkyChannel c = sidToSkyChannelMap.get(f.id);
-            StateOption si = new StateOption(Utils.defaultIfEmpty(c.dispNum, "000"), c.title);
-            return si;
-        }).collect(Collectors.toList());
+        final List<StateOption> stateOptionsToAdd = new ArrayList<>();
+        for (var favorite : favorites) {
+            if (favorite != null) {
+                SkyChannel channel = sidToSkyChannelMap.get(favorite.id);
+                if (channel != null) {
+                    StateOption option = new StateOption(Utils.defaultIfEmpty(channel.dispNum, "000"),
+                            Utils.defaultIfEmpty(channel.title, ""));
+                    stateOptionsToAdd.add(option);
+                }
+            }
+        }
         stateOptions.add(new StateOption(RESTProtocol.PRESET_REFRESH, RESTProtocol.PRESET_REFRESH));
         stateOptions.addAll(stateOptionsToAdd);
         stateDescriptionProvider.setStateOptions(
                 new ChannelUID(getThing().getUID(), CHANNEL_GROUP_CONTROL, CHANNEL_FAVORITES), stateOptions);
     }
 
-    @Override
-    protected void updateStatus(final ThingStatus status, final ThingStatusDetail statusDetail,
+    private void setThingStatus(final ThingStatus status, final ThingStatusDetail statusDetail,
             final @Nullable String description) {
-        super.updateStatus(status, statusDetail, description);
+        updateStatus(status, statusDetail, description);
         config = getConfigAs(SkyQConfiguration.class);
         if (status == ThingStatus.ONLINE) {
             schedulePolling();
-            // scheduleCheckStatus();
         } else if (status == ThingStatus.UNKNOWN) {
             // probably in the process of reconnecting - ignore
             logger.trace("Ignoring thing status of UNKNOWN");
         } else {
             cancel(refreshState.getAndSet(null));
-            // cancel(checkStatus.getAndSet(null));
 
             // don't bother reconnecting - won't fix a configuration error
             if (statusDetail != ThingStatusDetail.CONFIGURATION_ERROR) {
@@ -456,7 +464,7 @@ public class SkyQHandler extends BaseThingHandler {
                 if (powerStatus == SystemInformation.PowerStatus.UNDEF
                         || powerStatus == SystemInformation.PowerStatus.OFF) {
                     // offline
-                    updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, "Could not connect to "
+                    setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, "Could not connect to "
                             + (config != null ? config.hostname : "n/a") + ":" + ControlProtocol.DEFAULT_PORT);
                 }
             }

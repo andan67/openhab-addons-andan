@@ -18,8 +18,6 @@ import java.net.URISyntaxException;
 import java.util.Collections;
 import java.util.Objects;
 
-import javax.ws.rs.client.ClientBuilder;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.eclipse.jetty.http.HttpStatus;
@@ -33,6 +31,8 @@ import org.openhab.binding.sony.internal.transports.SonyHttpTransport;
 import org.openhab.binding.sony.internal.transports.SonyTransportFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import jakarta.ws.rs.client.ClientBuilder;
 
 /**
  * This class represents a factory for creating {@link DialClient}
@@ -113,6 +113,10 @@ public class DialClientFactory {
 
             final String appUrl = resp.getResponseHeader("Application-URL");
             logger.debug("Creating DIAL client: {} - {}", appUrl, content);
+            if (appUrl == null || appUrl.isEmpty()) {
+                logger.debug("No Application-URL found from {}", dialUrl);
+                return null;
+            }
             return new DialClient(SonyUtil.toURL(appUrl), root.getDevices());
         }
     }

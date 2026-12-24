@@ -26,15 +26,14 @@ import java.util.concurrent.TimeoutException;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.eclipse.jetty.http.HttpStatus;
-import org.eclipse.jetty.websocket.api.RemoteEndpoint;
+import org.eclipse.jetty.websocket.api.Callback;
 import org.eclipse.jetty.websocket.api.Session;
-import org.eclipse.jetty.websocket.api.UpgradeException;
 import org.eclipse.jetty.websocket.api.annotations.OnWebSocketClose;
-import org.eclipse.jetty.websocket.api.annotations.OnWebSocketConnect;
 import org.eclipse.jetty.websocket.api.annotations.OnWebSocketError;
 import org.eclipse.jetty.websocket.api.annotations.OnWebSocketMessage;
+import org.eclipse.jetty.websocket.api.annotations.OnWebSocketOpen;
 import org.eclipse.jetty.websocket.api.annotations.WebSocket;
-import org.eclipse.jetty.websocket.client.ClientUpgradeRequest;
+import org.eclipse.jetty.websocket.api.exceptions.UpgradeException;
 import org.eclipse.jetty.websocket.client.WebSocketClient;
 import org.openhab.binding.sony.internal.ExpiringMap;
 import org.openhab.binding.sony.internal.SonyUtil;
@@ -121,8 +120,7 @@ public class SonyWebSocketTransport extends AbstractSonyTransport {
         });
 
         logger.debug("Starting websocket connection to {}", uri);
-        webSocketClient.connect(new WebSocketCallback(), uri, new ClientUpgradeRequest())
-                .get(CONN_EXPIRE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        webSocketClient.connect(new WebSocketCallback(), uri).get(CONN_EXPIRE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         logger.debug("Websocket connection successful to {}", uri);
 
         // Setup pinging to prevent connection from timing out due to inactivity
@@ -134,13 +132,12 @@ public class SonyWebSocketTransport extends AbstractSonyTransport {
             pingTask = scheduler.scheduleWithFixedDelay(() -> {
                 final Session localSession = session;
                 if (localSession != null) {
-                    final RemoteEndpoint remote = localSession.getRemote();
-
                     final ByteBuffer payload = ByteBuffer.allocate(4).putInt(ping++);
                     try {
                         logger.debug("Pinging {}", uri);
-                        remote.sendPing(payload);
-                    } catch (final IOException e) {
+                        localSession.sendPing(payload, Callback.from(() -> logger.debug("Ping {} successful", uri),
+                                e -> logger.debug("Pinging {} failed: {}", uri, e.getMessage())));
+                    } catch (final RuntimeException e) {
                         logger.debug("Pinging {} failed: {}", uri, e.getMessage());
                     }
                 }
@@ -197,7 +194,8 @@ public class SonyWebSocketTransport extends AbstractSonyTransport {
         logger.debug("Sending {} to {}", jsonRequest, uri);
 
         // Use the async message (we don't really care about the returned future)
-        localSession.getRemote().sendStringByFuture(jsonRequest);
+        localSession.sendText(jsonRequest, Callback.from(() -> logger.trace("Sent {} to {}", jsonRequest, uri),
+                e -> logger.debug("Sending {} to {} failed: {}", jsonRequest, uri, e.getMessage())));
         return future;
     }
 
@@ -212,7 +210,7 @@ public class SonyWebSocketTransport extends AbstractSonyTransport {
          * 
          * @param session the websocket session (shouldn't be null)
          */
-        @OnWebSocketConnect
+        @OnWebSocketOpen
         public void onConnect(final @Nullable Session session) {
             logger.trace("websocket.onConnect({})", session);
             if (session == null) {

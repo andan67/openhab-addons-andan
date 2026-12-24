@@ -14,13 +14,12 @@ package org.openhab.binding.sony.internal.ircc;
 
 import java.io.IOException;
 import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-
-import javax.ws.rs.client.ClientBuilder;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jetty.http.HttpStatus;
@@ -42,6 +41,8 @@ import org.openhab.binding.sony.internal.upnp.models.UpnpService;
 import org.openhab.binding.sony.internal.upnp.models.UpnpXmlReader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import jakarta.ws.rs.client.ClientBuilder;
 
 /**
  * The class represents a factory for creating {@link IrccClient} classes and will attempt to detect basic information

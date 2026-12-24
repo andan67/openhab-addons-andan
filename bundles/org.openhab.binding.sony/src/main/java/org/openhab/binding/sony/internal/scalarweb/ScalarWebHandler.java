@@ -23,7 +23,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import javax.ws.rs.client.ClientBuilder;
 import javax.xml.parsers.ParserConfigurationException;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -64,6 +63,8 @@ import org.openhab.core.types.State;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xml.sax.SAXException;
+
+import jakarta.ws.rs.client.ClientBuilder;
 
 /**
  * The thing handler for a Sony Webscalar device. This is the entry point provides a full two interaction between
@@ -162,7 +163,7 @@ public class ScalarWebHandler extends AbstractThingHandler<ScalarWebConfig> {
             @Override
             public void statusChanged(final ThingStatus state, final ThingStatusDetail detail,
                     final @Nullable String msg) {
-                updateStatus(state, detail, msg);
+                setThingStatus(state, detail, msg);
             }
 
             @Override
@@ -285,7 +286,7 @@ public class ScalarWebHandler extends AbstractThingHandler<ScalarWebConfig> {
 
         final String scalarWebUrl = config.getDeviceAddress();
         if (scalarWebUrl == null || scalarWebUrl.isEmpty()) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
                     "ScalarWeb URL is missing from configuration");
             return;
         }
@@ -373,9 +374,9 @@ public class ScalarWebHandler extends AbstractThingHandler<ScalarWebConfig> {
                 // as well - but those are the major two (probably represent 99% of the cases)
                 // and we handle them separately
                 if (result.equals(AccessResult.PENDING) || result.equals(AccessResult.NOTACCEPTED)) {
-                    updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, result.getMsg());
+                    setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, result.getMsg());
                 } else {
-                    updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, result.getMsg());
+                    setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, result.getMsg());
                 }
             }
         } catch (final InterruptedException e) {
@@ -383,11 +384,11 @@ public class ScalarWebHandler extends AbstractThingHandler<ScalarWebConfig> {
             // status would have already been set if interrupted - don't update it
             // since another instance of this will occur
         } catch (IOException | ParserConfigurationException | SAXException e) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
                     "Error connecting to Scalar Web device (may need to turn it on manually)");
         } catch (final Exception e) {
             logger.error("Unhandled exception connecting to Scalar Web device: {} ", e.getMessage(), e);
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
                     "Unhandled exception connecting to Scalar Web device (may need to turn it on manually): "
                             + e.getMessage());
         }

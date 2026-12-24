@@ -18,8 +18,6 @@ import java.net.URISyntaxException;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 
-import javax.ws.rs.client.ClientBuilder;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.sony.internal.AbstractThingHandler;
@@ -37,6 +35,8 @@ import org.openhab.core.types.Command;
 import org.openhab.core.types.State;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import jakarta.ws.rs.client.ClientBuilder;
 
 /**
  * The thing handler for a Sony DIAL device. This is the entry point provides a full two interaction between openhab
@@ -152,7 +152,7 @@ public class DialHandler extends AbstractThingHandler<DialConfig> {
             // Validate the device URL
             config.getDeviceUrl();
         } catch (final MalformedURLException e) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
                     "Device URL (in configuration) was missing or malformed");
             return;
         }
@@ -164,7 +164,7 @@ public class DialHandler extends AbstractThingHandler<DialConfig> {
                 @Override
                 public void statusChanged(final ThingStatus state, final ThingStatusDetail detail,
                         final @Nullable String msg) {
-                    updateStatus(state, detail, msg);
+                    setThingStatus(state, detail, msg);
                 }
 
                 @Override
@@ -193,13 +193,13 @@ public class DialHandler extends AbstractThingHandler<DialConfig> {
                 SonyUtil.checkInterrupt();
                 logger.debug("DIAL System now connected");
             } else {
-                updateStatus(ThingStatus.OFFLINE, response.getThingStatusDetail(), response.getMessage());
+                setThingStatus(ThingStatus.OFFLINE, response.getThingStatusDetail(), response.getMessage());
             }
         } catch (IOException | URISyntaxException e) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
                     "Error connecting to DIAL device (may need to turn it on manually): " + e.getMessage());
         } catch (final InterruptedException e) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.HANDLER_INITIALIZING_ERROR,
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.HANDLER_INITIALIZING_ERROR,
                     "Initialization was interrupted");
         }
     }

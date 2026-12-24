@@ -282,7 +282,7 @@ public class SimpleIpHandler extends AbstractThingHandler<SimpleIpConfig> {
         final SimpleIpConfig config = getSonyConfig();
 
         if (SonyUtil.isEmpty(config.getDeviceIpAddress())) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
                     "IP Address of Sony is missing from configuration");
             return;
         }
@@ -295,7 +295,7 @@ public class SimpleIpHandler extends AbstractThingHandler<SimpleIpConfig> {
                         @Override
                         public void statusChanged(final ThingStatus status, final ThingStatusDetail detail,
                                 final @Nullable String msg) {
-                            updateStatus(status, detail, msg);
+                            setThingStatus(status, detail, msg);
                         }
 
                         @Override
@@ -322,14 +322,14 @@ public class SimpleIpHandler extends AbstractThingHandler<SimpleIpConfig> {
 
                 SonyUtil.checkInterrupt();
             } else {
-                updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, response);
+                setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, response);
             }
 
         } catch (final IOException e) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
                     "Error connecting to simple IP tv");
         } catch (final InterruptedException e) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.HANDLER_INITIALIZING_ERROR,
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.HANDLER_INITIALIZING_ERROR,
                     "Initialization was interrupted");
         }
     }

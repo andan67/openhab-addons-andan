@@ -98,11 +98,10 @@ public abstract class AbstractThingHandler<C extends AbstractConfig> extends Bas
 
     /*
      * Called when the thing handler should attempt a connection. Note that this method is reentrant. The implementation
-     * of this method MUST call {@link #updateStatus(ThingStatus, ThingStatusDetail, String)} prior to exiting (either
+     * of this method MUST call {@link #setThingStatus(ThingStatus, ThingStatusDetail, String)} prior to exiting (either
      * with ONLINE or OFFLINE) to allow this abstract base to process the results of the connection attempt properly.
      */
     protected abstract void connect();
-
 
     /**
      * Called when the thing handler should attempt to refresh state. Note that this method is reentrant.
@@ -122,7 +121,7 @@ public abstract class AbstractThingHandler<C extends AbstractConfig> extends Bas
 
     @Override
     public void initialize() {
-        updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.NONE, "Initializing ...");
+        setThingStatus(ThingStatus.UNKNOWN, ThingStatusDetail.NONE, "Initializing ...");
         logger.info("Thing initialization is called, trying to connect...");
         SonyUtil.cancel(retryConnection.getAndSet(this.scheduler.submit(this::doConnect)));
     }
@@ -133,11 +132,11 @@ public abstract class AbstractThingHandler<C extends AbstractConfig> extends Bas
     private void doConnect() {
         if (isReachable()) {
             // try to connect and set status only if reachable
-            updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.NONE, "Initializing ...");
+            setThingStatus(ThingStatus.UNKNOWN, ThingStatusDetail.NONE, "Initializing ...");
             connect();
         } else {
             logger.debug("Device with ip/host {} - not reachable. Giving-up connection attempt", getDeviceIpAddress());
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
                     "Error connecting to device: not reachable");
         }
     }
@@ -256,8 +255,7 @@ public abstract class AbstractThingHandler<C extends AbstractConfig> extends Bas
      */
     protected abstract void handleSetCommand(final ChannelUID channelUID, final Command command);
 
-    @Override
-    protected void updateStatus(final ThingStatus status, final ThingStatusDetail statusDetail,
+    protected void setThingStatus(final ThingStatus status, final ThingStatusDetail statusDetail,
             final @Nullable String description) {
         super.updateStatus(status, statusDetail, description);
 
@@ -313,7 +311,7 @@ public abstract class AbstractThingHandler<C extends AbstractConfig> extends Bas
 
     /**
      * Tries to reconnect to the sony device. The results of the connection should call
-     * {@link #updateStatus(ThingStatus, ThingStatusDetail, String)} and if set to OFFLINE, this method will be called
+     * {@link #setThingStatus(ThingStatus, ThingStatusDetail, String)} and if set to OFFLINE, this method will be called
      * to schedule another connection attempt
      *
      * There is one warning here - if the retryPolling is set lower than how long
@@ -327,7 +325,7 @@ public abstract class AbstractThingHandler<C extends AbstractConfig> extends Bas
 
     /**
      * Tries to reconnect to the sony device. The results of the connection should call
-     * {@link #updateStatus(ThingStatus, ThingStatusDetail, String)} and if set to OFFLINE, this method will be called
+     * {@link #setThingStatus(ThingStatus, ThingStatusDetail, String)} and if set to OFFLINE, this method will be called
      * to schedule another connection attempt
      *
      * There is one warning here - if the retryPolling is set lower than how long
@@ -439,7 +437,7 @@ public abstract class AbstractThingHandler<C extends AbstractConfig> extends Bas
                 } catch (final IOException ex) {
                     logger.debug("Checking connectivity to {}:{} - unsuccessful - going offline: {}", ipAddress, port,
                             ex.getMessage(), ex);
-                    updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
+                    setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
                             "Could not connect to " + ipAddress + ":" + port);
                 }
             }, checkStatusInterval, TimeUnit.SECONDS)));

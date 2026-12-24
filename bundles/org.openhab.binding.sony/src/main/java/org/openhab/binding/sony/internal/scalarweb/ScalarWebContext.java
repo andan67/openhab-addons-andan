@@ -17,8 +17,6 @@ import java.util.Objects;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Supplier;
 
-import javax.ws.rs.client.ClientBuilder;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.eclipse.jetty.websocket.client.WebSocketClient;
@@ -26,6 +24,8 @@ import org.openhab.binding.sony.internal.providers.SonyDynamicStateProvider;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingUID;
 import org.openhab.core.transform.TransformationService;
+
+import jakarta.ws.rs.client.ClientBuilder;
 
 /**
  * Represents the context for scalar web classes to use. The context will contain various properties that are unique to

@@ -17,9 +17,6 @@ import java.net.URISyntaxException;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 
-import javax.ws.rs.ProcessingException;
-import javax.ws.rs.client.ClientBuilder;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.sony.internal.AbstractThingHandler;
@@ -37,6 +34,9 @@ import org.openhab.core.types.Command;
 import org.openhab.core.types.State;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import jakarta.ws.rs.ProcessingException;
+import jakarta.ws.rs.client.ClientBuilder;
 
 /**
  * The thing handler for a Sony Ircc device. This is the entry point provides a full two interaction between openhab
@@ -247,7 +247,7 @@ public class IrccHandler extends AbstractThingHandler<IrccConfig> {
         final IrccConfig config = getSonyConfig();
         final @Nullable String deviceAddress = config.getDeviceAddress();
         if (deviceAddress == null || deviceAddress.isEmpty()) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
                     "IRCC URL is missing from configuration");
             return;
         }
@@ -260,7 +260,7 @@ public class IrccHandler extends AbstractThingHandler<IrccConfig> {
                         @Override
                         public void statusChanged(final ThingStatus state, final ThingStatusDetail detail,
                                 final @Nullable String msg) {
-                            updateStatus(state, detail, msg);
+                            setThingStatus(state, detail, msg);
                         }
 
                         @Override
@@ -283,13 +283,13 @@ public class IrccHandler extends AbstractThingHandler<IrccConfig> {
                 SonyUtil.checkInterrupt();
                 logger.debug("IRCC System now connected");
             } else {
-                updateStatus(ThingStatus.OFFLINE, response.getThingStatusDetail(), response.getMessage());
+                setThingStatus(ThingStatus.OFFLINE, response.getThingStatusDetail(), response.getMessage());
             }
         } catch (IOException | ProcessingException | URISyntaxException e) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
                     "Error connecting to IRCC device (may need to turn it on manually): " + e.getMessage());
         } catch (final InterruptedException e) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.HANDLER_INITIALIZING_ERROR,
+            setThingStatus(ThingStatus.OFFLINE, ThingStatusDetail.HANDLER_INITIALIZING_ERROR,
                     "Initialization was interrupted");
         }
     }

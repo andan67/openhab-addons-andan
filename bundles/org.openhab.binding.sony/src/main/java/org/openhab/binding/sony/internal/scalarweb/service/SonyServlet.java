@@ -14,15 +14,8 @@ package org.openhab.binding.sony.internal.scalarweb.service;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.util.Hashtable;
 import java.util.Objects;
 import java.util.concurrent.ScheduledExecutorService;
-
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.ws.rs.client.ClientBuilder;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -38,15 +31,19 @@ import org.openhab.core.common.ThreadPoolManager;
 import org.openhab.core.io.net.http.WebSocketFactory;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
-import org.osgi.service.component.annotations.Deactivate;
 import org.osgi.service.component.annotations.Reference;
-import org.osgi.service.http.HttpService;
-import org.osgi.service.http.NamespaceException;
+import org.osgi.service.servlet.whiteboard.HttpWhiteboardConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
+
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.ws.rs.client.ClientBuilder;
 
 /**
  * This servlet will handle the interactions between the sony system and the webpages
@@ -55,7 +52,8 @@ import com.google.gson.JsonArray;
  * @param <T> the generic type for the callback
  */
 @NonNullByDefault
-@Component()
+@Component(service = HttpServlet.class, property = HttpWhiteboardConstants.HTTP_WHITEBOARD_SERVLET_PATTERN
+        + "=/sony/app")
 public class SonyServlet extends HttpServlet {
 
     /** Stupid */
@@ -69,9 +67,6 @@ public class SonyServlet extends HttpServlet {
 
     /** The path to the main sony application */
     private static final String SONYAPP_PATH = "/sony/app";
-
-    /** The http service */
-    private final HttpService httpService;
 
     /** The websocket client to use */
     private final WebSocketClient webSocketClient;
@@ -89,32 +84,15 @@ public class SonyServlet extends HttpServlet {
      * Constructs the sony servlet
      * 
      * @param webSocketFactory a non-null websocket factory
-     * @param httpService a non-null http service
      */
     @Activate
-    public SonyServlet(final @Reference WebSocketFactory webSocketFactory, final @Reference HttpService httpService,
+    public SonyServlet(final @Reference WebSocketFactory webSocketFactory,
             final @Reference ClientBuilder clientBuilder) {
         Objects.requireNonNull(webSocketFactory, "webSocketFactory cannot be null");
-        Objects.requireNonNull(httpService, "httpService cannot be null");
 
         this.webSocketClient = webSocketFactory.getCommonWebSocketClient();
-        this.httpService = httpService;
         this.clientBuilder = clientBuilder;
-    }
-
-    @Activate
-    public void activate() {
-        try {
-            httpService.registerServlet(SONYAPP_PATH, this, new Hashtable<>(), httpService.createDefaultHttpContext());
-            httpService.registerResources(SONY_PATH, "web/sonyapp", httpService.createDefaultHttpContext());
-            logger.debug("Started Sony Web service at {}", SONY_PATH);
-        } catch (ServletException | NamespaceException e) {
-            logger.debug("Exception starting status servlet: {}", e.getMessage(), e);
-        }
-    }
-
-    @Deactivate
-    public void deactivate() {
+        logger.debug("Started Sony Web service at {}", SONY_PATH);
     }
 
     @Override
@@ -209,5 +187,12 @@ public class SonyServlet extends HttpServlet {
 
         logger.trace("Sending: {}", str);
         pw.flush();
+    }
+
+    @Component(service = Object.class, property = {
+            HttpWhiteboardConstants.HTTP_WHITEBOARD_RESOURCE_PATTERN + "=/sony/*",
+            HttpWhiteboardConstants.HTTP_WHITEBOARD_RESOURCE_PREFIX + "=web/sonyapp" })
+    @NonNullByDefault
+    public static class SonyResourceProvider {
     }
 }

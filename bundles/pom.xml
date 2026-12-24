@@ -72,6 +72,7 @@
           <artifactId>*</artifactId>
         </exclusion>
       </exclusions>
+      <scope>provided</scope>
     </dependency>
     <!-- Repositories -->
     <dependency>
@@ -105,6 +106,9 @@
           <configuration>
             <startLevel>80</startLevel>
             <aggregateFeatures>true</aggregateFeatures>
+            <excludedArtifactIds>
+              <excludedArtifactId>framework</excludedArtifactId>
+            </excludedArtifactIds>
             <checkDependencyChange>true</checkDependencyChange>
             <failOnDependencyChange>false</failOnDependencyChange>
             <logDependencyChanges>true</logDependencyChanges>

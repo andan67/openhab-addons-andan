@@ -105,7 +105,7 @@ public class HttpRequest implements AutoCloseable {
                     }
                     metadata.put("Content-Type", content);
                 }
-                return new HttpResponse(Response.fromResponse(response).replaceAll(metadata).build());
+                return new HttpResponse(response);
             }
         } catch (ProcessingException | IllegalStateException | IOException e) {
             logger.debug("Exception in sendGetCommand: {}", e.getMessage());

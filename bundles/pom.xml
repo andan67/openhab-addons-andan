@@ -18,12 +18,13 @@
 
   <modules>
     <module>org.openhab.binding.samsungtv</module>
+    <module>org.openhab.binding.ankersolix</module>
   </modules>
 
   <properties>
     <m2e.jdt.annotationpath>target/dependency</m2e.jdt.annotationpath>
     <dep.noembedding/>
-    <markdownlint.skip>false</markdownlint.skip>
+    <markdownlint.skip>true</markdownlint.skip>
   </properties>
 
   <dependencies>

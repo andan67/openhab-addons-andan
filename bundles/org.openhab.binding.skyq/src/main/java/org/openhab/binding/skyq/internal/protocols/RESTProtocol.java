@@ -42,7 +42,7 @@ public class RESTProtocol {
 
     private final Logger logger = LoggerFactory.getLogger(RESTProtocol.class);
 
-    static final int PROTOCOL_TIMEOUT = 1000;
+    static final int PROTOCOL_TIMEOUT = 2000;
     public static final int DEFAULT_PORT = 9006;
     static final String REST_BASE_URL_PATTERN = "http://{0}:{1}/as/";
     static final String REST_CHANNEL_LIST = "services";
@@ -61,6 +61,7 @@ public class RESTProtocol {
     public RESTProtocol(String host, int port, HttpClient httpClient) {
         this.baseUrl = MessageFormat.format(REST_BASE_URL_PATTERN, host, Integer.toString(port));
         this.httpClient = httpClient;
+        this.httpClient.setConnectTimeout(PROTOCOL_TIMEOUT);
     }
 
     public @Nullable SystemInformation getSystemInformation() {
@@ -73,7 +74,7 @@ public class RESTProtocol {
                 return new SystemInformation();
             }
         } catch (InterruptedException | ExecutionException | TimeoutException e) {
-            logger.error("{}", e.getMessage(), e);
+            logger.debug("Cannot get system information: {}", e.getMessage());
             return null;
         }
     }

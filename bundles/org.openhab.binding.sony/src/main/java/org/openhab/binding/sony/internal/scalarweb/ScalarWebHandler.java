@@ -306,7 +306,7 @@ public class ScalarWebHandler extends AbstractThingHandler<ScalarWebConfig> {
                         final ScalarWebResult result = guideService.execute(ScalarWebMethod.GETVERSIONS);
                         if (!result.isError()) {
                             logger.debug("Reuse of client and protocols successful");
-                            updateStatus(ThingStatus.ONLINE, ThingStatusDetail.NONE);
+                            setThingStatus(ThingStatus.ONLINE, ThingStatusDetail.NONE, null);
                             this.scheduler.submit(() -> {
                                 // Refresh the state right away
                                 refreshState(true);
@@ -344,7 +344,7 @@ public class ScalarWebHandler extends AbstractThingHandler<ScalarWebConfig> {
                 SonyUtil.checkInterrupt();
 
                 SonyUtil.close(protocolFactory.getAndSet(factory));
-                updateStatus(ThingStatus.ONLINE, ThingStatusDetail.NONE);
+                setThingStatus(ThingStatus.ONLINE, ThingStatusDetail.NONE, null);
                 logger.debug("Thing status set to online");
 
                 // add already linked channels to the tracker to enable state refresh
